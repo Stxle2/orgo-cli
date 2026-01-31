@@ -33,9 +33,11 @@ A lightweight web-based console for executing bash commands on an Orgo VM instan
 ## Usage
 
 1. Click **CONNECT to VM** to test the connection
-2. Once connected, enter bash commands in the **BASH INPUT** field
-3. Click **[EXECUTE]** to run the command
-4. View results in the **SERVER FEEDBACK** section
+2. Check the **API feedback & errors** section for connection status
+3. Enter bash commands in the **Command input** field (supports multi-line, max 5 lines)
+4. Click **[EXECUTE]** to run the command
+5. View terminal output in the **VM terminal results** section
+6. Check the **API feedback & errors** section for status and error messages
 
 ## Architecture
 
@@ -49,6 +51,13 @@ The console includes verbose logging at both frontend and backend levels:
 - Frontend: Browser console shows `[REQUEST]`, `[RESPONSE]`, `[CONNECT]`, `[EXECUTE]` logs
 - Backend: Server terminal shows `[HANDLE_CONNECT]` and `[EXEC_REMOTE]` logs
 
+## UI Layout (v2.3)
+
+**Reordered for optimal workflow:**
+- **Command Input**: Compact 5-line textarea for entering bash commands
+- **VM Terminal Results**: Full output display from executed commands
+- **API Feedback & Errors**: Status messages, exit codes, and error details
+
 ## Version
 
-Current version: v2.2
+Current version: v2.3

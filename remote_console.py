@@ -134,8 +134,9 @@ class OrgoHandler(BaseHTTPRequestHandler):
   .status{display:inline-flex;align-items:center;gap:.6rem;margin-left:1rem;font-size:.95rem;}
   .status span{width:10px;height:10px;border-radius:999px;display:inline-block;}
   .status .ready{background:#37d26d;} .status .error{background:#ff6154;}
-  textarea{width:100%;margin-top:.75rem;font-family:monospace;font-size:.95rem;border-radius:8px;padding:.75rem;border:1px solid #1a2b4e;background:#050911;color:#f4f7ff;min-height:400px;resize:both;overflow:auto;}
-  .feedback{margin-top:1rem;background:#050911;border:1px dashed #2f3b55;padding:.85rem;border-radius:8px;white-space:pre-wrap;font-family:monospace;font-size:.9rem;min-height:300px;max-height:600px;overflow-y:auto;resize:vertical;}
+  textarea{width:100%;margin-top:.75rem;font-family:monospace;font-size:.95rem;border-radius:8px;padding:.75rem;border:1px solid #1a2b4e;background:#050911;color:#f4f7ff;resize:both;overflow:auto;}
+  #command{min-height:90px;max-height:120px;}
+  .feedback{margin-top:1rem;background:#050911;border:1px dashed #2f3b55;padding:.85rem;border-radius:8px;white-space:pre-wrap;font-family:monospace;font-size:.9rem;min-height:250px;max-height:500px;overflow-y:auto;resize:vertical;}
   .row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
   .label{font-size:.85rem;text-transform:uppercase;letter-spacing:.15em;color:#8fa4ff;}
   .footer{margin-top:2rem;font-size:.75rem;color:#8fa6d8;}
@@ -145,31 +146,40 @@ class OrgoHandler(BaseHTTPRequestHandler):
 <div class="panel">
   <div class="row">
     <button type="button" id="connect">CONNECT to VM</button>
-  <div class="status" id="status">
+    <div class="status" id="status">
       <span class="error"></span>
       <strong id="status-label">disconnected</strong>
     </div>
   </div>
-  <p class="label">Server feedback</p>
-  <div class="feedback" id="feedback">waiting for connection...</div>
-  <p class="label">BASH input</p>
+
+  <p class="label">Command input</p>
   <textarea id="command" placeholder="ls ~/openclaw"></textarea>
+
   <div class="row">
     <button type="button" id="execute" disabled>[EXECUTE]</button>
     <span id="result" style="font-family:monospace;"></span>
   </div>
-  <div class="footer">Requests run through /bash on the Orgo VM using your .env credentials. | v2.2</div>
+
+  <p class="label">VM terminal results</p>
+  <div class="feedback" id="feedback">waiting for connection...</div>
+
+  <p class="label">API feedback & errors</p>
+  <div class="feedback" id="api-feedback">status: disconnected</div>
+
+  <div class="footer">Requests run through /bash on the Orgo VM using your .env credentials. | v2.3</div>
 </div>
 <script>
   const statusLabel = document.getElementById("status-label");
   const statusDot = document.querySelector(".status span");
   const feedback = document.getElementById("feedback");
+  const apiFeedback = document.getElementById("api-feedback");
   const executeBtn = document.getElementById("execute");
   const connectBtn = document.getElementById("connect");
   const commandInput = document.getElementById("command");
   const resultSpan = document.getElementById("result");
 
   function showFeedback(lines) { feedback.innerText = lines.filter(Boolean).join(String.fromCharCode(10)); }
+  function showApiFeedback(lines) { apiFeedback.innerText = lines.filter(Boolean).join(String.fromCharCode(10)); }
 
   async function request(path, body = {}) {
     console.log("[REQUEST] Starting fetch to:", path, "Body:", body);
@@ -194,7 +204,7 @@ class OrgoHandler(BaseHTTPRequestHandler):
     connectBtn.disabled = true;
     statusLabel.textContent = "connecting...";
     statusDot.className = "error";
-    showFeedback(["checking VM status..."]);
+    showApiFeedback(["checking VM status..."]);
     try {
       console.log("[CONNECT] Sending request to /connect");
       const data = await request("/connect");
@@ -203,8 +213,9 @@ class OrgoHandler(BaseHTTPRequestHandler):
         console.log("[CONNECT] Status is ready - enabling execute button");
         statusLabel.textContent = "ready";
         statusDot.className = "ready";
-        showFeedback([
-          "VM ready.",
+        showApiFeedback([
+          "✓ VM connection successful",
+          "Status: ready",
           "Command: " + (data.command || "pwd"),
           data.output ? "Output: " + data.output : "No output reported",
         ]);
@@ -213,17 +224,17 @@ class OrgoHandler(BaseHTTPRequestHandler):
         console.log("[CONNECT] Status is not ready. Status:", data.status, "Error:", data.error);
         statusLabel.textContent = "error";
         statusDot.className = "error";
-        showFeedback([
-          "Connection failed.",
-          data.error || "Unknown error",
-          data.raw || "",
+        showApiFeedback([
+          "✗ Connection failed",
+          "Error: " + (data.error || "Unknown error"),
+          data.raw ? "Details: " + data.raw : "",
         ]);
       }
     } catch (err) {
       console.error("[CONNECT ERROR]", err);
       statusLabel.textContent = "error";
       statusDot.className = "error";
-      showFeedback(["Connect request failed.", err.toString()]);
+      showApiFeedback(["✗ Connect request failed", err.toString()]);
     } finally {
       console.log("[CONNECT] Finished - re-enabling button");
       connectBtn.disabled = false;
@@ -238,7 +249,8 @@ class OrgoHandler(BaseHTTPRequestHandler):
       return;
     }
     executeBtn.disabled = true;
-    showFeedback(["running command...", command]);
+    showFeedback(["$ " + command, "\nrunning..."]);
+    showApiFeedback(["executing command..."]);
     try {
       const payload = { command };
       console.log("[EXECUTE] Sending request with payload:", payload);
@@ -248,9 +260,13 @@ class OrgoHandler(BaseHTTPRequestHandler):
       const exitCode = response.exit_code;
       resultSpan.textContent = "exit " + exitCode;
       showFeedback([
-        "Command: " + command,
-        "Exit code: " + exitCode,
-        output ? "Output: " + output : response.raw || "no output",
+        "$ " + command,
+        output || "(no output)",
+      ]);
+      showApiFeedback([
+        "Exit code: " + exitCode + (exitCode === 0 ? " ✓" : " ✗"),
+        response.status || "ok",
+        response.error ? "Error: " + response.error : "",
       ]);
       if (exitCode === 0) {
         console.log("[EXECUTE] Exit code 0 - command succeeded");
@@ -263,7 +279,8 @@ class OrgoHandler(BaseHTTPRequestHandler):
       }
     } catch (error) {
       console.error("[EXECUTE ERROR]", error);
-      feedback.textContent = error.toString();
+      showFeedback(["$ " + command, "\nError executing command"]);
+      showApiFeedback(["✗ Request failed", error.toString()]);
       statusLabel.textContent = "error";
       statusDot.className = "error";
     } finally {
