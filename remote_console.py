@@ -140,6 +140,14 @@ class OrgoHandler(BaseHTTPRequestHandler):
   .row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
   .label{font-size:.85rem;text-transform:uppercase;letter-spacing:.15em;color:#8fa4ff;}
   .footer{margin-top:2rem;font-size:.75rem;color:#8fa6d8;}
+  .popover{position:fixed;background:#12172d;border:1px solid #2f3b55;border-radius:8px;padding:1.5rem;box-shadow:0 10px 40px rgba(0,0,0,.6);z-index:1000;max-width:400px;max-height:500px;overflow-y:auto;}
+  .popover-header{font-weight:600;color:#60d6b8;margin-bottom:1rem;font-size:1.1rem;}
+  .popover-close{position:absolute;top:1rem;right:1rem;background:none;border:none;color:#8fa4ff;cursor:pointer;font-size:1.5rem;padding:0;width:24px;height:24px;}
+  .popover-close:hover{color:#60d6b8;}
+  .popover-command{background:#050911;border:1px solid #1a2b4e;border-radius:4px;padding:.75rem;margin:.5rem 0;font-family:monospace;font-size:.9rem;color:#60d6b8;cursor:pointer;transition:all 0.2s;}
+  .popover-command:hover{background:#0f1420;border-color:#60d6b8;box-shadow:0 0 8px rgba(96,214,184,.2);}
+  .popover-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:999;display:none;}
+  .popover-overlay.active{display:block;}
 </style>
 </head>
 <body>
@@ -157,6 +165,7 @@ class OrgoHandler(BaseHTTPRequestHandler):
 
   <div class="row">
     <button type="button" id="execute" disabled>[EXECUTE]</button>
+    <button type="button" id="cheatsheet-btn" style="margin-left:auto;">🦞 OpenClaw Cheatsheet</button>
     <span id="result" style="font-family:monospace;"></span>
   </div>
 
@@ -166,7 +175,14 @@ class OrgoHandler(BaseHTTPRequestHandler):
   <p class="label">API feedback & errors</p>
   <div class="feedback" id="api-feedback">status: disconnected</div>
 
-  <div class="footer">Requests run through /bash on the Orgo VM using your .env credentials. | v2.3</div>
+  <div class="footer">Requests run through /bash on the Orgo VM using your .env credentials. | v2.4</div>
+</div>
+
+<div class="popover-overlay" id="popover-overlay"></div>
+<div class="popover" id="cheatsheet-popover" style="display:none;">
+  <button class="popover-close" id="popover-close">&times;</button>
+  <div class="popover-header">🦞 OpenClaw Commands</div>
+  <div id="commands-list"></div>
 </div>
 <script>
   const statusLabel = document.getElementById("status-label");
@@ -177,6 +193,29 @@ class OrgoHandler(BaseHTTPRequestHandler):
   const connectBtn = document.getElementById("connect");
   const commandInput = document.getElementById("command");
   const resultSpan = document.getElementById("result");
+  const cheatsheetBtn = document.getElementById("cheatsheet-btn");
+  const popover = document.getElementById("cheatsheet-popover");
+  const overlay = document.getElementById("popover-overlay");
+  const closeBtn = document.getElementById("popover-close");
+  const commandsList = document.getElementById("commands-list");
+
+  const openclawCommands = [
+    "openclaw status",
+    "openclaw health",
+    "openclaw doctor",
+    "openclaw configure",
+    "openclaw dashboard",
+    "openclaw gateway",
+    "openclaw agent",
+    "openclaw models",
+    "openclaw devices",
+    "openclaw skills",
+    "openclaw channels",
+    "openclaw message send",
+    "openclaw memory",
+    "openclaw logs",
+    "openclaw update"
+  ];
 
   function showFeedback(lines) { feedback.innerText = lines.filter(Boolean).join(String.fromCharCode(10)); }
   function showApiFeedback(lines) { apiFeedback.innerText = lines.filter(Boolean).join(String.fromCharCode(10)); }
@@ -288,8 +327,32 @@ class OrgoHandler(BaseHTTPRequestHandler):
     }
   }
 
+  function showCheatsheet() {
+    commandsList.innerHTML = openclawCommands.map(cmd =>
+      `<div class="popover-command" data-cmd="${cmd}">${cmd}</div>`
+    ).join('');
+    popover.style.display = "block";
+    overlay.classList.add("active");
+    document.querySelectorAll(".popover-command").forEach(el => {
+      el.addEventListener("click", () => {
+        const cmd = el.getAttribute("data-cmd");
+        commandInput.value = cmd;
+        closeCheatsheet();
+        commandInput.focus();
+      });
+    });
+  }
+
+  function closeCheatsheet() {
+    popover.style.display = "none";
+    overlay.classList.remove("active");
+  }
+
   if (connectBtn) connectBtn.addEventListener("click", connectVm);
   if (executeBtn) executeBtn.addEventListener("click", executeCmd);
+  if (cheatsheetBtn) cheatsheetBtn.addEventListener("click", showCheatsheet);
+  if (closeBtn) closeBtn.addEventListener("click", closeCheatsheet);
+  if (overlay) overlay.addEventListener("click", closeCheatsheet);
 
   console.log("=== Page Loaded ===");
   console.log("Button state:", {

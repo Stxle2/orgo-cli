@@ -58,6 +58,12 @@ The console includes verbose logging at both frontend and backend levels:
 - **VM Terminal Results**: Full output display from executed commands
 - **API Feedback & Errors**: Status messages, exit codes, and error details
 
+## Features Added (v2.4)
+
+- **OpenClaw Cheatsheet**: Quick access button (🦞) with common commands
+- **Command Injection**: Click any command to inject it into the input field
+- **Responsive Popover**: Modal overlay with easy close (click X or overlay)
+
 ## Version
 
-Current version: v2.3
+Current version: v2.4
