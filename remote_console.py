@@ -249,7 +249,7 @@ class OrgoHandler(BaseHTTPRequestHandler):
       return;
     }
     executeBtn.disabled = true;
-    showFeedback(["$ " + command, "\nrunning..."]);
+    showFeedback(["$ " + command, "running..."]);
     showApiFeedback(["executing command..."]);
     try {
       const payload = { command };
@@ -279,7 +279,7 @@ class OrgoHandler(BaseHTTPRequestHandler):
       }
     } catch (error) {
       console.error("[EXECUTE ERROR]", error);
-      showFeedback(["$ " + command, "\nError executing command"]);
+      showFeedback(["$ " + command, "Error executing command"]);
       showApiFeedback(["✗ Request failed", error.toString()]);
       statusLabel.textContent = "error";
       statusDot.className = "error";
